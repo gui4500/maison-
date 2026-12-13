@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maison">
+<title>Tableau de bord maison</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#17141c;--card:#231f2a;--card2:#2d2836;--ink:#f4f1f7;--mute:#a49cb0;--acc:#ff6b4a;--line:#3a3445}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,-apple-system,sans-serif;overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding:24px;min-height:100%;max-width:1400px;margin:0 auto}
+@media(max-width:820px) and (orientation:portrait){main{grid-template-columns:minmax(0,1fr)}}
+.hero{background:var(--acc);color:#1a0e0a;border-radius:28px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:20px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-90px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.16)}
+#time{font-size:clamp(72px,11vw,132px);font-weight:700;line-height:1;letter-spacing:-.02em}
+#date{font-size:22px;font-weight:500;margin-top:8px}
+.wx{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.wx svg{width:76px;height:76px;flex:none}
+#temp{font-size:48px;font-weight:700;line-height:1}
+#wxd{font-size:17px}
+#wxm{font-size:14px;opacity:.75}
+.side{display:flex;flex-direction:column;gap:20px}
+h2{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 10px 4px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+a.t{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:124px;padding:18px;border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;border:1px solid var(--line);transition:transform .12s}
+a.t:active{transform:scale(.96);background:var(--card2)}
+.t svg{width:36px;height:36px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.t b{display:block;font-size:19px;font-weight:500}
+.t small{color:var(--mute);font-size:14px}
+.sc a.t{min-height:88px;flex-direction:row;align-items:center;justify-content:flex-start}
+.sc a.t svg{width:30px;height:30px}
+.foot{display:flex;justify-content:flex-end}
+.ghost{background:none;border:0;color:var(--mute);font:inherit;font-size:15px;padding:12px;min-height:44px;cursor:pointer}
+#night{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}
+dialog{border:0;border-radius:24px;background:var(--card);color:var(--ink);padding:24px;width:min(560px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h3{margin:0 0 6px;font-size:24px}
+dialog p{color:var(--mute);margin:0 0 16px;font-size:15px}
+label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;margin:8px 0;font-size:15px}
+input{font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.btn{font:inherit;font-weight:500;border:0;border-radius:12px;padding:12px 20px;min-height:44px;background:var(--acc);color:#1a0e0a;cursor:pointer}
+.btn.alt{background:var(--card2);color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div>
+      <div id="time">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div class="wx">
+      <span id="wxi"></span>
+      <div><div id="temp">--°</div><div id="wxd">Météo</div><div id="wxm"></div></div>
+    </div>
+  </section>
+  <div class="side">
+    <section><h2>Sécurité</h2><div class="grid" id="g-sec"></div></section>
+    <section><h2>Maison</h2><div class="grid" id="g-home"></div></section>
+    <section class="sc"><h2>Scènes</h2><div class="grid" id="g-sc"></div></section>
+    <div class="foot"><button class="ghost" id="open-set" type="button">Réglages</button></div>
+  </div>
+</main>
+<div id="night"></div>
+<dialog id="set">
+  <form id="setf">
+    <h3>Réglages</h3>
+    <p>Chaque bouton lance un raccourci de l'app Raccourcis portant ce nom exact.</p>
+    <label>Ville (météo)<input id="city" autocomplete="off"></label>
+    <div id="sc-fields"></div>
+    <label>Atténuer l'écran de<input id="n1" type="number" min="0" max="23"></label>
+    <label>jusqu'à (heure)<input id="n2" type="number" min="0" max="23"></label>
+    <div class="row"><button class="btn alt" type="button" id="cancel">Annuler</button><button class="btn" type="submit">Enregistrer</button></div>
+  </form>
+</dialog>
+<script>
+{
+const I={
+cam:'<svg viewBox="0 0 24 24"><rect x="2" y="7" width="14" height="10" rx="2"/><path d="M16 11l6-3v8l-6-3"/></svg>',
+shield:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+blind:'<svg viewBox="0 0 24 24"><path d="M3 4h18M5 4v12h14V4M5 8h14M5 12h14M12 16v4"/><circle cx="12" cy="21" r=".8"/></svg>',
+bulb:'<svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.6 1 2.5h6c0-.9.2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+note:'<svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+leave:'<svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>',
+moon:'<svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>'
+};
+const tiles={
+'g-sec':[{id:'dahua',n:'Caméras',s:'Dahua',i:'cam',k:'Caméras Dahua'},{id:'lsc',n:'Caméras',s:'LSC',i:'cam',k:'Caméras LSC'},{id:'alarme',n:'Alarme',s:'Extensio',i:'shield',k:'Alarme'}],
+'g-home':[{id:'volets',n:'Volets',s:'Alexa',i:'blind',k:'Volets'},{id:'lumiere',n:'Lumière',s:'Alexa',i:'bulb',k:'Lumière'},{id:'sonos',n:'Musique',s:'Sonos',i:'note',k:'Musique'}],
+'g-sc':[{id:'bonjour',n:'Bonjour',i:'sun',k:'Bonjour'},{id:'pars',n:'Je pars',i:'leave',k:'Je pars'},{id:'nuit',n:'Bonne nuit',i:'moon',k:'Bonne nuit'}]
+};
+const all=[].concat(...Object.values(tiles));
+const def={city:'Paris',n1:22,n2:7,sc:{}};
+let cfg=def;
+try{cfg=Object.assign({},def,JSON.parse(localStorage.getItem('maison-cfg')||'{}'))}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const name=t=>cfg.sc[t.id]||t.k;
+const url=t=>'shortcuts://run-shortcut?name='+encodeURIComponent(name(t));
+function render(){
+  for(const g in tiles){
+    document.getElementById(g).innerHTML=tiles[g].map(t=>
+      '<a class="t" href="'+esc(url(t))+'">'+I[t.i]+'<span><b>'+esc(t.n)+'</b>'+(t.s?'<small>'+esc(t.s)+'</small>':'')+'</span></a>').join('');
+  }
+}
+const D=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+const M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function tick(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  document.getElementById('time').textContent=p(d.getHours())+':'+p(d.getMinutes());
+  const s=D[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()];
+  document.getElementById('date').textContent=s.charAt(0).toUpperCase()+s.slice(1);
+  const h=d.getHours(),a=+cfg.n1,b=+cfg.n2;
+  const night=a>b?(h>=a||h<b):(h>=a&&h<b);
+  document.getElementById('night').style.opacity=night?'.55':'0';
+}
+const W=c=>c===0?['Ensoleillé','sun']:c<=2?['Éclaircies','part']:c===3?['Couvert','cloud']:c<=48?['Brouillard','cloud']:c<=67||(c>=80&&c<=82)?['Pluie','rain']:c<=77||c===85||c===86?['Neige','snow']:['Orage','rain'];
+const WI={
+sun:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a0e0a" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+part:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a0e0a" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M9 1.5v1.5M2.5 8H4M4.4 3.4l1 1M13.6 3.4l-1 1"/><path d="M8 20h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 8 20z"/></svg>',
+cloud:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a0e0a" stroke-width="1.6" stroke-linecap="round"><path d="M7 19h11a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 19z"/></svg>',
+rain:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a0e0a" stroke-width="1.6" stroke-linecap="round"><path d="M7 15h11a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 15z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+snow:'<svg viewBox="0 0 24 24" fill="none" stroke="#1a0e0a" stroke-width="1.6" stroke-linecap="round"><path d="M7 15h11a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 2A3.5 3.5 0 0 0 7 15z"/><path d="M8 19h.01M12 21h.01M16 19h.01"/></svg>'
+};
+async function weather(){
+  const ic=document.getElementById('wxi'),t=document.getElementById('temp'),dd=document.getElementById('wxd'),m=document.getElementById('wxm');
+  try{
+    const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name='+encodeURIComponent(cfg.city))).json();
+    const r=g.results&&g.results[0]; if(!r) throw 0;
+    const w=await (await fetch('https://api.open-meteo.com/v1/forecast?latitude='+r.latitude+'&longitude='+r.longitude+'&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1')).json();
+    const [lab,k]=W(w.current.weather_code);
+    ic.innerHTML=WI[k];
+    t.textContent=Math.round(w.current.temperature_2m)+'°';
+    dd.textContent=lab+' · '+r.name;
+    m.textContent='Min '+Math.round(w.daily.temperature_2m_min[0])+'° · Max '+Math.round(w.daily.temperature_2m_max[0])+'°';
+  }catch(e){
+    ic.innerHTML=WI.part; t.textContent=''; dd.textContent=cfg.city; m.textContent='Météo indisponible pour le moment';
+  }
+}
+const dlg=document.getElementById('set');
+document.getElementById('open-set').addEventListener('click',()=>{
+  document.getElementById('city').value=cfg.city;
+  document.getElementById('n1').value=cfg.n1;
+  document.getElementById('n2').value=cfg.n2;
+  document.getElementById('sc-fields').innerHTML=all.map(t=>'<label>'+esc(t.n+(t.s?' ('+t.s+')':''))+'<input data-id="'+t.id+'" value="'+esc(name(t))+'"></label>').join('');
+  if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open','');
+});
+document.getElementById('cancel').addEventListener('click',()=>dlg.close());
+document.getElementById('setf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const sc={};
+  dlg.querySelectorAll('input[data-id]').forEach(i=>{if(i.value.trim())sc[i.dataset.id]=i.value.trim()});
+  cfg={city:document.getElementById('city').value.trim()||'Paris',n1:+document.getElementById('n1').value||0,n2:+document.getElementById('n2').value||0,sc};
+  try{localStorage.setItem('maison-cfg',JSON.stringify(cfg))}catch(err){}
+  dlg.close(); render(); tick(); weather();
+});
+render(); tick(); weather();
+setInterval(tick,10000);
+setInterval(weather,30*60000);
+}
+</script>
+</body>
+</html>
